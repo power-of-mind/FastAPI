@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import FastAPI
 from fastapi import HTTPException
 from fastapi import Depends
@@ -123,27 +124,25 @@ def delete_advertisement(
     return {"status": "deleted"}
 
 # Поиск по полям
-@app.get("/advertisement")
 def search_advertisements(
     title: str | None = None,
     author: str | None = None,
     price: int | None = None,
+    description: str | None = None,
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Advertisement)
 
     if title:
         query = query.filter(
-            Advertisement.title.ilike(
-                f"%{title}%"
-            )
+            Advertisement.title.ilike(f"%{title}%")
         )
 
     if author:
         query = query.filter(
-            Advertisement.author.ilike(
-                f"%{author}%"
-            )
+            Advertisement.author.ilike(f"%{author}%")
         )
 
     if price:
@@ -151,5 +150,21 @@ def search_advertisements(
             Advertisement.price == price
         )
 
-    return query.all()
+    # Фильтр по description
+    if description:
+        query = query.filter(
+            Advertisement.description.ilike(f"%{description}%")
+        )
 
+    # Фильтр по created_at (диапазон)
+    if created_from:
+        query = query.filter(
+            Advertisement.created_at >= created_from
+        )
+
+    if created_to:
+        query = query.filter(
+            Advertisement.created_at <= created_to
+        )
+
+    return query.all()
